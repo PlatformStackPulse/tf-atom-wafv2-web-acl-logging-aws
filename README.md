@@ -49,10 +49,20 @@ AWS Provider
 
 ```hcl
 module "wafv2_web_acl_logging" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-wafv2-web-acl-logging-aws.git?ref=v1.1.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-wafv2-web-acl-logging-aws.git?ref=v1.0.0"
+
+  # Required inputs
+  resource_arn            = aws_wafv2_web_acl.this.arn
+  log_destination_configs = [aws_kinesis_firehose_delivery_stream.waf_logs.arn]
+
+  # Naming/tagging context (tf-label)
   context = module.this.context
 }
 ```
+
+Log all requests to a Kinesis Firehose delivery stream (or S3 bucket / CloudWatch Logs
+log group) whose ARN is passed via `log_destination_configs`. Set `enabled = false` to
+disable the module without removing it from the configuration.
 
 ## Module Documentation
 
@@ -115,3 +125,30 @@ module "wafv2_web_acl_logging" {
 | <a name="output_enabled"></a> [enabled](#output\_enabled) | Whether the module is enabled. |
 | <a name="output_logging_configuration_id"></a> [logging\_configuration\_id](#output\_logging\_configuration\_id) | The ID of the WAFv2 Web ACL Logging Configuration. |
 <!-- END_TF_DOCS -->
+
+## Tests
+
+Unit tests use the native `terraform test` framework with a **mock AWS provider**, so
+they run offline with no AWS credentials and make no real API calls. They assert on
+plan-known values only (the tf-label `id`, planned resource count, `enabled` flag, and
+input pass-throughs) — computed attributes such as the logging configuration `id`/`arn`
+are unknown under a mock provider and are not asserted on.
+
+```bash
+# Run unit tests (mock provider, no AWS calls)
+terraform init -backend=false
+terraform test -test-directory=tests/unit -verbose
+
+# Or via the Makefile
+make test-unit
+
+# Integration tests require real AWS credentials
+make test-integration
+```
+
+Test coverage:
+
+| Test | What it verifies |
+|------|------------------|
+| `creates_when_enabled` | One logging configuration is planned; `enabled == true`; tf-label `id == "eg-test-thing"`. |
+| `disabled_creates_nothing` | With `enabled = false`, zero resources are planned and `logging_configuration_id == ""`. |
