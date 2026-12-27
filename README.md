@@ -52,7 +52,7 @@ AWS Provider
 
 ```hcl
 module "wafv2_web_acl_logging" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-wafv2-web-acl-logging-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-wafv2-web-acl-logging-aws.git?ref=v1.1.0"
 
   # Required inputs
   resource_arn            = aws_wafv2_web_acl.this.arn
